@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Pet API on Fargate behind a public HTTP load balancer for a temporary demo; Oracle
+  ForoDuoc API on Fargate behind a public HTTP load balancer for a temporary demo; Oracle
   database credentials are injected from Secrets Manager and the wallet is downloaded from S3.
 Metadata:
   AWSToolsMetrics:
@@ -8,7 +8,7 @@ Metadata:
   com.aws.cloudformation.Context:
     arch: public ALB HTTP -> ECS Fargate -> Oracle Autonomous Database
     must:
-      - Public HTTP is demo-only; do not use real or sensitive data because traffic is unencrypted and the API has no authentication.
+      - Public HTTP is demo-only; do not use real or sensitive data because traffic is unencrypted.
       - Keep ECS task ingress limited to the ALB security group.
       - Inject DB credentials from Secrets Manager and retrieve the private wallet object using the ECS task role.
       - Keep the Oracle wallet out of the container image and source repository.
@@ -29,7 +29,7 @@ Parameters:
     Description: VPC that contains the public subnets.
   BackendImage:
     Type: String
-    AllowedPattern: '^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/pet-api-oracle:[0-9a-f]{40}$'
+    AllowedPattern: '^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/foro-forum-service:[0-9a-f]{40}$'
     Description: Immutable backend ECR image URI tagged with its commit SHA.
   ExecutionRoleArn:
     Type: String
@@ -69,11 +69,11 @@ Resources:
       com.aws.cloudformation.Context:
         why: expose the demo API through the ALB over plain HTTP as required by the Academy permissions available
         must:
-          - Keep this configuration demo-only; requests and responses are unencrypted and the API has no authentication.
+          - Keep this configuration demo-only; requests and responses are unencrypted.
           - Allow only TCP port 80 from the public Internet; do not expose the task port directly.
           - Do not attach this group to ECS tasks or unrelated resources.
     Properties:
-      GroupDescription: Public HTTP access to the demo pet API.
+      GroupDescription: Public HTTP access to the demo ForoDuoc API.
       VpcId: !Ref VpcId
       SecurityGroupIngress:
         - Description: Public HTTP for the temporary demo; no TLS.
@@ -91,15 +91,15 @@ Resources:
       com.aws.cloudformation.Context:
         why: isolate the API task; only the ALB may connect to its application port
         must:
-          - Keep inbound port 8080 scoped to LoadBalancerSecurityGroup.
+          - Keep inbound port 8082 scoped to LoadBalancerSecurityGroup.
     Properties:
-      GroupDescription: Pet API tasks; accept traffic only from the load balancer.
+      GroupDescription: ForoDuoc API tasks; accept traffic only from the load balancer.
       VpcId: !Ref VpcId
       SecurityGroupIngress:
         - Description: Application traffic from the API load balancer.
           IpProtocol: tcp
-          FromPort: 8080
-          ToPort: 8080
+          FromPort: 8082
+          ToPort: 8082
           SourceSecurityGroupId: !GetAtt LoadBalancerSecurityGroup.GroupId
       SecurityGroupEgress:
         - IpProtocol: -1
@@ -124,18 +124,18 @@ Resources:
     Type: AWS::ElasticLoadBalancingV2::TargetGroup
     Metadata:
       com.aws.cloudformation.Context:
-        why: route HTTP requests to Fargate task ENIs and verify the API can serve pet data
+        why: route HTTP requests to Fargate task ENIs and verify the API can serve forum category data
         must:
           - Target type must remain ip for awsvpc Fargate tasks.
-          - Health path /pets requires the Oracle database to be reachable.
+          - Health path /api/categories requires the Oracle database to be reachable.
     Properties:
       VpcId: !Ref VpcId
       TargetType: ip
       Protocol: HTTP
-      Port: 8080
+      Port: 8082
       HealthCheckEnabled: true
       HealthCheckProtocol: HTTP
-      HealthCheckPath: /pets
+      HealthCheckPath: /api/categories
       HealthCheckIntervalSeconds: 30
       HealthyThresholdCount: 2
       UnhealthyThresholdCount: 3
@@ -162,7 +162,7 @@ Resources:
     Type: AWS::ECS::TaskDefinition
     Metadata:
       com.aws.cloudformation.Context:
-        why: run the Java 21 API image on Fargate with Secrets Manager credentials and S3 wallet access
+        why: run the Java 17 Foro API image on Fargate with Secrets Manager credentials and S3 wallet access
         must:
           - Use the existing Academy LabRole for the task role; its permissions are managed outside this stack.
           - Keep database credentials in Secrets Manager and do not inject the wallet as an environment variable.
@@ -179,7 +179,7 @@ Resources:
       ExecutionRoleArn: !Ref ExecutionRoleArn
       TaskRoleArn: !Ref ExecutionRoleArn
       ContainerDefinitions:
-        - Name: pet-api
+        - Name: foro-api
           Image: !Ref BackendImage
           Essential: true
           Environment:
@@ -201,7 +201,7 @@ Resources:
             - Name: DB_PASSWORD
               ValueFrom: !Sub '${OracleCredentialsSecretArn}:DB_PASSWORD::'
           PortMappings:
-            - ContainerPort: 8080
+            - ContainerPort: 8082
               Protocol: tcp
           LogConfiguration:
             LogDriver: awslogs
@@ -238,14 +238,14 @@ Resources:
             - !GetAtt ApiTaskSecurityGroup.GroupId
           Subnets: !Ref PublicSubnetIds
       LoadBalancers:
-        - ContainerName: pet-api
-          ContainerPort: 8080
+        - ContainerName: foro-api
+          ContainerPort: 8082
           TargetGroupArn: !Ref ApiTargetGroup
       TaskDefinition: !Ref ApiTaskDefinition
 
 Outputs:
   ApiBaseUrl:
-    Description: Public HTTP base URL for the API; append /pets. Demo only; traffic is unencrypted.
+    Description: Public HTTP base URL for the Foro API; append /api/categories. Demo only; traffic is unencrypted.
     Value: !Sub 'http://${ApiLoadBalancer.DNSName}'
   ApiServiceName:
     Description: ECS API service logical deployment name.

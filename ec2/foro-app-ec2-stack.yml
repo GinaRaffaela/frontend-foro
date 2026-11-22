@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: EC2 demo host and optional private Oracle wallet bucket, managed through Systems Manager.
+Description: ForoDuoc EC2 demo host and optional private Oracle wallet bucket, managed through Systems Manager.
 
 Metadata:
   AWSToolsMetrics:
@@ -113,10 +113,10 @@ Resources:
               Bool:
                 aws:SecureTransport: 'false'
 
-  PetAppSecurityGroup:
+  ForoAppSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Public HTTP for the demo; administration is through Systems Manager.
+      GroupDescription: Public HTTP for the ForoDuoc demo; administration is through Systems Manager.
       VpcId: !Ref VpcId
       SecurityGroupIngress:
         - Description: Public demo HTTP; restrict AllowedHttpCidr when possible.
@@ -128,7 +128,7 @@ Resources:
         - IpProtocol: -1
           CidrIp: 0.0.0.0/0
 
-  PetAppRole:
+  ForoAppRole:
     Type: AWS::IAM::Role
     Condition: CreateEc2Role
     Properties:
@@ -144,7 +144,7 @@ Resources:
       ManagedPolicyArns:
         - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
       Policies:
-        - PolicyName: PetAppRuntimeAccess
+        - PolicyName: ForoAppRuntimeAccess
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
@@ -153,7 +153,7 @@ Resources:
                 Action:
                   - ecr:GetAuthorizationToken
                 Resource: '*'
-              - Sid: PullPetImages
+              - Sid: PullForoImages
                 Effect: Allow
                 Action:
                   - ecr:BatchCheckLayerAvailability
@@ -176,21 +176,21 @@ Resources:
                   - arn:${AWS::Partition}:s3:::${WalletBucket}/${OracleWalletObjectKey}
                   - WalletBucket: !If [CreateWalletBucket, !Ref OracleWalletBucket, !Ref OracleWalletBucketName]
 
-  PetAppInstanceProfile:
+  ForoAppInstanceProfile:
     Type: AWS::IAM::InstanceProfile
     Condition: CreateEc2Role
     Properties:
       Roles:
-        - !Ref PetAppRole
+        - !Ref ForoAppRole
 
-  PetAppInstance:
+  ForoAppInstance:
     Type: AWS::EC2::Instance
     Properties:
       ImageId: !Ref InstanceImageId
       InstanceType: !Ref InstanceType
       IamInstanceProfile: !If
         - CreateEc2Role
-        - !Ref PetAppInstanceProfile
+        - !Ref ForoAppInstanceProfile
         - !Ref ExistingInstanceProfileName
       NetworkInterfaces:
         - SubnetId: !Ref PublicSubnetId
@@ -198,7 +198,7 @@ Resources:
           AssociatePublicIpAddress: true
           DeleteOnTermination: true
           GroupSet:
-            - !Ref PetAppSecurityGroup
+            - !Ref ForoAppSecurityGroup
       MetadataOptions:
         HttpTokens: required
         HttpPutResponseHopLimit: 2
@@ -271,20 +271,20 @@ Resources:
         - Key: Name
           Value: !Sub ${AWS::StackName}
         - Key: Application
-          Value: pet-app
+          Value: foro-app
         - Key: ManagedBy
           Value: CloudFormation
 
 Outputs:
   InstanceId:
-    Description: Set this as the EC2_INSTANCE_ID Actions variable in both repositories.
-    Value: !Ref PetAppInstance
+    Description: Set this as the EC2_INSTANCE_ID Actions variable in the repositories.
+    Value: !Ref ForoAppInstance
   PublicIp:
-    Description: Public HTTP address for the demo; the instance does not have a fixed IP.
-    Value: !GetAtt PetAppInstance.PublicIp
+    Description: Public HTTP address for the ForoDuoc demo; the instance does not have a fixed IP.
+    Value: !GetAtt ForoAppInstance.PublicIp
   WebsiteUrl:
-    Description: Demo frontend URL; HTTP only and unauthenticated.
-    Value: !Sub http://${PetAppInstance.PublicIp}/
+    Description: Demo frontend URL; HTTP only.
+    Value: !Sub http://${ForoAppInstance.PublicIp}/
   WalletBucketName:
     Description: Upload the Oracle wallet ZIP here and set ORACLE_WALLET_S3_BUCKET to this value.
     Value: !If [CreateWalletBucket, !Ref OracleWalletBucket, !Ref OracleWalletBucketName]
@@ -295,5 +295,5 @@ Outputs:
     Description: Instance profile used by the EC2 host.
     Value: !If
       - CreateEc2Role
-      - !Ref PetAppInstanceProfile
+      - !Ref ForoAppInstanceProfile
       - !Ref ExistingInstanceProfileName

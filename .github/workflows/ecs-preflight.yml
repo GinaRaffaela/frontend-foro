@@ -96,7 +96,7 @@ jobs:
           fi
 
           check_read "CloudTrail wallet data-event trail status" aws cloudtrail get-trail-status \
-            --name pet-api-wallet-access --region "$AWS_REGION" --output json
+            --name foro-api-wallet-access --region "$AWS_REGION" --output json
 
           check_read "LabRole trust policy" aws iam get-role \
             --role-name LabRole --query 'Role.{Arn:Arn,Trust:AssumeRolePolicyDocument}' \

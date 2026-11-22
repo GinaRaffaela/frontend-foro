@@ -59,7 +59,7 @@ jobs:
           if [[ "$cluster_status" != "ACTIVE" ]]; then
             aws ecs create-cluster \
               --cluster-name "$ECS_CLUSTER" \
-              --tags key=Project,value=pet-app-angular21 \
+              --tags key=Project,value=foro-frontend-angular \
               --region "$AWS_REGION"
           else
             echo "ECS cluster $ECS_CLUSTER already exists."

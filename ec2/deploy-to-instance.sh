@@ -37,7 +37,7 @@ jq -n --arg command "$remote_command" '{commands: [$command]}' > "$parameters_fi
 command_id="$(aws ssm send-command \
   --instance-ids "$instance_id" \
   --document-name AWS-RunShellScript \
-  --comment "Deploy Pet application from GitHub Actions" \
+  --comment "Deploy Foro application from GitHub Actions" \
   --timeout-seconds 900 \
   --parameters "file://$parameters_file" \
   --region "$region" \
@@ -84,30 +84,18 @@ fi
 if [[ "$component" == frontend ]]; then
   curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 \
     --max-time 10 "http://${public_ip}/" --output /dev/null
-  curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 \
-    --max-time 10 "http://${public_ip}/pets" --output "$RUNNER_TEMP/pets-response.json"
-  python3 - "$RUNNER_TEMP/pets-response.json" <<'PY'
-import json
-import sys
-
-with open(sys.argv[1], encoding="utf-8") as response:
-    pets = json.load(response)
-if not isinstance(pets, list) or len(pets) < 4:
-    raise SystemExit("Public GET /pets did not return at least four demo records.")
-print(f"EC2 smoke tests passed: frontend HTTP 200; API HTTP 200 with {len(pets)} records.")
-PY
-  echo "Website: http://${public_ip}/"
+  echo "EC2 smoke test passed: Foro frontend HTTP 200."
 else
   curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 \
-    --max-time 10 "http://${public_ip}/pets" --output "$RUNNER_TEMP/pets-response.json"
-  python3 - "$RUNNER_TEMP/pets-response.json" <<'PY'
+    --max-time 10 "http://${public_ip}/api/categories" --output "$RUNNER_TEMP/categories-response.json"
+  python3 - "$RUNNER_TEMP/categories-response.json" <<'PY'
 import json
 import sys
 
 with open(sys.argv[1], encoding="utf-8") as response:
-    pets = json.load(response)
-if not isinstance(pets, list) or len(pets) < 4:
-    raise SystemExit("Public GET /pets did not return at least four demo records.")
-print(f"EC2 smoke test passed: API HTTP 200 with {len(pets)} records.")
+    categories = json.load(response)
+if not isinstance(categories, list) or len(categories) < 1:
+    raise SystemExit("Public GET /api/categories did not return demo categories.")
+print(f"EC2 smoke test passed: Foro API HTTP 200 with {len(categories)} categories.")
 PY
 fi

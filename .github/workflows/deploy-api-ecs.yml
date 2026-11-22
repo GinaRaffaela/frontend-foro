@@ -1,4 +1,4 @@
-name: Deploy Pet API to ECS
+name: Deploy Foro API to ECS
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy-pet-api-ecs
+  group: deploy-foro-api-ecs
   cancel-in-progress: false
 
 jobs:
@@ -27,7 +27,7 @@ jobs:
       ORACLE_WALLET_S3_BUCKET: ${{ vars.ORACLE_WALLET_S3_BUCKET }}
       ORACLE_WALLET_S3_KEY: ${{ vars.ORACLE_WALLET_S3_KEY }}
       ORACLE_CREDENTIALS_KMS_KEY_ARN: ${{ vars.ORACLE_CREDENTIALS_KMS_KEY_ARN }}
-      TEMPLATE_FILE: ecs/pet-api-http-stack.yml
+      TEMPLATE_FILE: ecs/foro-api-http-stack.yml
 
     steps:
       - name: Check out source
@@ -67,7 +67,7 @@ jobs:
       - name: Check CloudFormation security rules
         run: >-
           "$CFN_GUARD_BIN" validate
-          --rules ecs/cfn-guard/pet_api_http.guard
+          --rules ecs/cfn-guard/foro_api_http.guard
           --data "$TEMPLATE_FILE"
           --output-format json
 
@@ -386,8 +386,8 @@ jobs:
             --stack-name "$STACK_NAME" --region "$AWS_REGION" \
             --query "Stacks[0].Outputs[?OutputKey=='ApiBaseUrl'].OutputValue | [0]" \
             --output text)"
-          printf 'API HTTP endpoint (unencrypted; demo only): %s/pets\n' "$api_url"
+          printf 'API HTTP endpoint (unencrypted; demo only): %s/api/categories\n' "$api_url"
           curl --fail --silent --show-error --retry 5 --retry-delay 10 \
-            "$api_url/pets" --output "$RUNNER_TEMP/pets-response.json"
-          jq -e 'type == "array"' "$RUNNER_TEMP/pets-response.json" >/dev/null
-          echo "API smoke test passed: GET /pets returned a JSON array."
+            "$api_url/api/categories" --output "$RUNNER_TEMP/categories-response.json"
+          jq -e 'type == "array"' "$RUNNER_TEMP/categories-response.json" >/dev/null
+          echo "API smoke test passed: GET /api/categories returned a JSON array."
