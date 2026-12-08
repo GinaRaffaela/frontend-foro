@@ -6,7 +6,9 @@
     "start": "ng serve --open",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test --code-coverage",
+    "test:cov": "ng test --no-watch --code-coverage --browsers=ChromeHeadlessCI",
+    "sonar": "npx -y @sonar/scan"
   },
   "private": true,
   "dependencies": {

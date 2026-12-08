@@ -139,7 +139,7 @@ export class ForumStoreService {
         .get<BackendUserResponse>(`${API_CONFIG.usersServiceUrl}/users/me`)
         .pipe(catchError(() => of(null)))
         .subscribe(me => {
-          if (me) {
+          if (me && me.id && me.email) {
             this.backendConnectedSubject.next(true);
             const mappedMe = this.mergeBackendUser(me);
             this.currentUser = mappedMe;
